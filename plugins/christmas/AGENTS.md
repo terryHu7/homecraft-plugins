@@ -1,0 +1,86 @@
+# Christmas (`christmas`) — Agent Guide
+
+## Preflight
+
+- Read `plugin.json` and `README.md`. This is a standard, frontend-only plugin with no backend, network calls, storage, or remote executable dependencies.
+- Require engine version >= 0.3.0 and actual Plugin API 1. Confirm `engine/plugins.js`, `host.stage.scene`, `world.tiles.layer`, `world.materials.box`, and the documented BoxBatch API exist; a fork's version label is not sufficient.
+- The site's import map must resolve `three`, `@engine/`, and `@world/`. The plugin uses the site's `@world/layout.js`, never a copied layout.
+- Keep original world construction, deployment files, metadata, avatar geometry and skins unchanged. Character adapters are an optional local engine capability; do not modify the engine when merely installing the plugin.
+
+## Install
+
+From a checkout of `homecraft-plugins` containing this plugin, run:
+
+```sh
+node tools/cli.mjs add christmas --site "<site-dir>" --json
+```
+
+Alternatively, copy this entire directory into `<site>/world/plugins/christmas/`. The installer copies files but does not enable the plugin in configuration. Do not suggest an official `npx ... add christmas` command until the plugin is actually published in that catalog.
+
+Add to the site's existing `plugins` array, preserving other entries:
+
+```js
+{ id: 'christmas', enabled: true, season: { enabled: true, start: '12-01', end: '12-25', timeZone: 'Asia/Shanghai' } }
+```
+
+Use the owner's desired time zone, or omit `season` for browser-local December 1–25. For off-season testing only, use `season: { enabled: false }`; restore the intended window afterward. No edits to `engine/`, `world/build.js`, `index.html`, or build tooling are required.
+
+## Placement and customization
+
+- Keep portable models in `decorations.js`, validation/calendar logic in `options.js`, safe placement in `placement.js`, and host lifecycle in `index.js`.
+- The world must export standard `ISLAND` and `SPAWN`. Optional `STATIONS`, `PORTAL`, `MAILBOX`, `POOL`, `inPool`, and `floorAt` improve safety. Automatic mode reads the existing voxel/nav/obstacle data and skips unsupported, occupied, protected, or uneven locations.
+- Try all four scales before falling back to a verified nearby tree. Swap only that tree's instance matrices and restore them on deactivation/disposal; never remove native voxels, navigation or other trees. If neither approach is safe, request site-owned `placements.trees`, not hardcoded plugin coordinates.
+- `[x,z]` ground anchors infer height. `[x,y,z]` and `{x,y,z}` explicitly trust the owner's floor height; verify support for mesh floors. Trees reserve a 2.5 m radius at scale 1 and are about 6.36 m tall. Keep geometry and the shared `dimensions.js` clearance constants consistent. Explicit anchors still undergo known-obstacle/protected-area checks.
+- Wreath anchors specify their center, height, optional scale and yaw (0 faces south). Garlands require explicit 3D `from` and `to` anchors 0.5–30 m apart. Never auto-guess roofs, eaves, object names, or furniture tags.
+- Decorations are intentionally non-colliding. Avoid traffic routes; do not add permanent navigation obstacles for objects that can be hidden.
+- `snowCaps` only adds tree snow patches. `snowWeather` defaults to true and temporarily selects snow through the public host weather actions. Keep this reversible in `snow-weather.js`: capture once per activation, restore on deactivation/expiry/disposal only while still owning the override, and preserve subsequent manual weather changes. Never change time or saved preferences; skip unsupported weather APIs safely.
+- `detail:'auto'` uses low detail on small/coarse-pointer screens. Do not add per-frame allocations, extra real-time lights, shadows, music autoplay, or unbounded geometry.
+- `portal-profile.js` measures recognized `portal-vortex` geometry or explicit `root.userData.christmasPortal` metadata, excluding the halo. Use the actual root's world transform, never site-owned portal coordinates. Unknown geometry skips frame generation; false metadata opts out entirely. Static upright translation/yaw/positive scales are supported; reject unsupported transforms safely.
+- `portal-decorations.js` uses one rectangular candy frame for both rectangular and oval portals, sized to the measured opening. Keep the original vortex geometry unchanged: an oval vortex remains oval inside the rectangular frame. Do not reintroduce oval frames or wreath-only variants. Include full-depth candy pillars, pine, snow, bow, star and double-sided lights. Keep geometry bounded and in the shared batch; palette copies share live travel uniforms and restore only while still owned.
+- `photo-frame.js` must feature-detect `host.photo?.registerFrame`. It is an optional local extension, absent from official v0.3.0 Plugin API 1; copying this plugin must not require patching the host to run its other features. Skip registration failures safely and unregister on hiding, expiry and disposal. Never inject or monkey-patch the camera DOM.
+- `photo-outfits.js` feature-detects the optional local `host.photo?.registerOutfits` slot and validates the avatar. Register Santa and snowman choices only while the theme is active. Camera try-on may bypass the gift requirement, but must never change reward state, original skin textures, traveller data, or the rig. Use the existing wearable batch; `snowman-outfit.js` supplies detachable clothing, face and top hat. Clothing and hat switches are independent; `apply(null)` restores the current non-camera reward appearance. Unknown hosts/rigs skip safely. `photoOutfits:false` disables only try-on.
+- `hats:true` consumes explicit `host.characters` adapters and the `head.top` anchor, including declared fit width/depth. Never probe geometry dimensions, mesh names, child order or plugin-specific head metadata. Custom models use `createCharacter` at model construction; omit the anchor to opt out. Missing namespaces skip wearables without legacy fallbacks.
+- `hats.js` reads named anchor matrices and scoped slot leases, reuses matrices per frame and batches up to 12 creature hats plus player attire into one draw call. `outfit.js` requires the explicit `homecraft:humanoid-v1` fit profile and named torso/limb anchors; optional forearm anchors adapt split arms. Never replace skin/geometry/animation. Scan only on activation, selection changes and the five-second interval; convert world matrices into the batch parent space.
+- Tree bulb tags identify owned `iEmissive` and instance-color entries. `lights.js` updates only those entries on a slow 4.8-second four-phase wave; reduced motion is steady. Do not mutate borrowed material uniforms or add real-time lights/bloom.
+- `delivery-state.js` is the pure visit/reward state machine. `delivery.js` uses `world.isNight()` and accepts only an explicit click or G key after actual route arrival and parcel delivery. Loss of a clear visible stop resets parcel arrival; a timer alone must not unlock it. Outside explicit photo try-on, no hat or outfit may activate at initial load, approach, delivery, refusal or dawn. Acceptance alone unlocks world wearables; season expiry clears the reward.
+- `flight.js` selects camera-visible low stops about 5 m from the player, normally 1.4–4.2 m above the player's level, without taking over the camera. `flight-path.js` validates full swept clearance for the scaled sleigh and both deer, caps bounded A* searches and movement speed, and validates every shortcut and motion step. Respect solid scene instances, transformed custom-model bounds, voxel blocks and available ground APIs; do not treat sky shells as obstacles. Never replace safe routes with unchecked interpolation. Planning belongs on a slow disposable timer, not the frame hook. On failure wait outside, do not climb indefinitely or deliver through a building. Test normal follow, first-person and phone cameras, not only showcase cameras.
+- `sleigh.js` builds Santa, two reindeer, sleigh, trail and parcel with built-in paint boxes and no shadows. Build each model once; do not rebuild geometry per frame. Legacy decor, festival objects, wearables, sleigh and parcel use at most five allocated instanced batches and are hidden by phase. Keep the 0.8 model scale, recentering offset and clearance constants synchronized; trail sparkles are non-solid. Custom non-voxel roofs still need visual QA; never change a world to force a landing.
+- `reindeer-gait.js` animates tagged legs/hooves in the existing instanced mesh, with no frame allocations or new draw calls; keep all poses inside the swept envelope and respect reduced motion. Keep the forward rider seat and extended footrest synchronized.
+- `ride-exit.js` checks nearby supported land and clear descent for immediate dismount. Never force return flight, cross a roof or dismount into unsupported water. Leave the empty sleigh in place for 10 seconds, then revalidate and reset its position/heading at the original dock. Reboarding cancels the timer; blocked docks wait. Preserve safe evacuation on hide/reset/disposal and the old `returnSleigh` alias.
+- `festival-ui.js` only styles plugin-owned `.christmas-ui` overlays. Keep host slot lifecycle, bilingual labels, keyboard focus, 44px touch targets and narrow/short viewport scrolling. Idle ride prompts must yield to coffee and wishing interactions.
+- `festival-models.js` supplies static candy-cane lanterns, snowman families and hunt presents with bounds calculated from the same primitive dimensions. `generation-space.js` and `generation.js` require proven voxel support, outdoor clearance and a read-only local connected planning graph. Explicit heights never bypass these new checks. Never call host nav rebuild or write blocked cells.
+- Auto cocoa stalls rank measured continuous outdoor clearance before distance. Keep the entire rotated/scaled model at least 3 blocks inland, checking actual ground/water as well as `ISLAND` bounds. Validate manual anchors and commit with the same setback; never relax it as a fallback. Preserve customer and rear service routes, bounded sliced search and small-item generation rules.
+- `cocoa-model.js` owns the market kiosk dimensions and mug positions. Keep both `COFFEE` signs readable from outside, snow confined to roof accents, and the coffee machine/counter visible in snow weather. Reuse the festival batch and existing bulb tags; no extra draw calls or real-time lights. Update full bounds, front/rear access, steam positions and scaled interaction checks together when changing the model.
+- `festival.js` slices and cancels planning, revalidates before committing, owns treasure UI and permits a one-time explicit session claim only on the same floor, nearby, with a clear view including glass. `hunt-rewards.js` guarantees a snowman outfit and three unique plushies across at least four safe gifts; Santa clothes remain a separate delivery reward. A theme toggle does not reroll positions or rewards. Preserve callback-based UI priority for Santa and dispose the picker, timers, overlay and event subscription.
+- Photo-aware controls use `host.photo.getState()` and `host.photo.on()`; camera framing uses `host.photo.acquireCamera()` and releases on drop, hiding and disposal. Do not inspect photo DOM classes or retain top-level photo registration aliases. Hosts without `host.photo` keep normal toy interactions but skip photo-only controls.
+- `plushies.js` owns one shared batch, guarded pickup/drop and plugin-slot hold-pose controls. Outside photo mode show only one Put down button, without duplicate corner or swap prompts while holding. Only in photo mode expose and accept four-arrow posing and separate turn/framing controls; arrows adjust the supporting hand and attached plush, never player movement. Keep bounded reach and camera-relative horizontal direction, and retain the pose when closing the camera. Preserve original reward anchors separately from current positions; drop/swap must update rendering, state and pick bounds immediately. `plush-placement.js` checks real dry support, walls, festival solids and other toys, never teleports a dropped plush back to its gift. Keep its 72% scale and default low left-hand pose below the face. Photo controls remain separate plugin overlays, never mutate camera DOM; do not steal Escape or pause the world. Hide controls during capture, dialogs, theme hiding and disposal. Use only `host.characters.player` body/hand anchors and the exclusive `arm.left` pose lease; never inspect skeleton nodes or write arm rotations directly. A busy pose channel rejects pickup; hiding, expiry and disposal release hand/pose leases. The engine preserves newer animation when restoring.
+- `wardrobe.js` guards world selections with session unlocks. World clothing/hat leases use priority 0, photo leases use 100 (including empty Original/toggled-off masks); current world choices stay live beneath previews. Release all leases on hiding/expiry/disposal. Do not restore stale selection snapshots or dispose another plugin's resources.
+- Keep `root.userData.festivalSolids` connected to Santa's space even though festival meshes use a `christmas:` name. Respect disabled gift proxies and `festivalRevision`: stale flight plans must stop until refreshed. Include camera translation and pitch changes in stop replanning, not just player movement/yaw.
+
+## Lifecycle and safety
+
+- All meshes belong to one independent scene group. Only plugin-owned geometry/instance resources are disposed; engine materials and textures are borrowed and must not be disposed or mutated.
+- UI resources use host slots. The calendar timer is cleared on disposal; visibility listeners use the host abort signal.
+- User toggles are session-only. Date eligibility changes reset them. Outside the season there is no visible theme or button unless explicitly previewed through the debug API.
+- Rewards are page-session only and never saved. Refusal permits a later-night retry; an accepted reward prevents duplicate visits for the session. Disabling hides all effects without erasing an accepted session reward; season expiry clears it. Dawn cancels an unclaimed visit but does not erase an already accepted outfit.
+- The calendar checks every minute and on visibility return, using the client's clock. Cross-year windows and IANA time zones are supported; invalid values fall back safely.
+
+## Verification
+
+Before submitting from the plugin repository, run `npm run registry`, `npm run check`, and `npm run test:plugin -- christmas --homecraft "<site-dir>"`. Browser smoke checks establish installation and startup only; also exercise the interaction checklist below. Use a clean, plugin-free template for baseline measurements and test enhanced photo/character features separately on a host that provides their optional APIs.
+
+1. Run the site's `npm run test:christmas`, `npm run check:christmas`, and `npm run check` when available. Otherwise manually perform the checks below.
+2. Verify desktop 1280×800 and mobile 390×844, in English and Chinese: native toggle is readable, does not overlap other HUD controls, and hides/shows every plugin object.
+3. Inspect `__home.plugins.status()` and `__home.plugins.get('christmas').getState()`. The host state should be active; there should be a safe tree or explicit skipped-placement explanation. Confirm the entire scene stays <=60 draw calls and <=200,000 triangles; the plugin adds no lights.
+4. Test on a minimal official island and a differently sized furnished world, not only the author's world. Exercise manual wall anchors separately. Test missing ground and narrow islands: skip, do not force placement.
+5. Test Dec 1, Dec 25, Dec 26, cross-year dates, reload after `enabled:false`, runtime hiding, and disposal. No stale meshes, UI, geometry or timer may remain after disposal. Verify default snow, prior-weather restoration, manual-weather preservation, snowWeather:false, and no changes to time/preferences or source world files.
+6. Inspect a real desktop and mobile screenshot, then ask the owner to verify performance on a real phone before publishing. Synthetic GPU timings are not phone measurements.
+7. Verify no initial hat/outfit, no daytime visit, changing bulb attributes, moving-player tracking, parcel arrival before acceptance, desktop G and touch-button acceptance, no repeated rewards, clothing matrices after limb rotation, original skin/material/geometry identity, declining/dawn cancellation, and cleanup of the panel and both delivery batches.
+
+## Sharing and publishing
+
+Share this complete directory, excluding site-specific `home.config.js`. Keep manifests, docs, preview and license together. To submit to homecraft-plugins, copy it into that repository's `plugins/christmas/`, follow its AGENTS/CONTRIBUTING rules, regenerate the catalog, and run its validation/tests before opening a PR. Do not claim it is published merely because the local folder exists.
+
+## Uninstall
+
+Remove/disable only the `christmas` config entry, deploy and reload, then optionally remove `world/plugins/christmas/`. Do not delete or reconstruct the base world. For immediate page-local cleanup during testing, dispose through the host; registered resources and plugin geometry are released.
