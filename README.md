@@ -15,9 +15,9 @@
 ## 插件目录
 
 <!-- catalog:start -->
-| [圣诞装饰](plugins/christmas/) (WYC210) | [欢迎横幅（示例）](plugins/welcome/) (terryHu7) |
-| :---: | :---: |
-| <a href="plugins/christmas/"><img src="plugins/christmas/preview.png" width="240" alt="圣诞装饰"></a> | <a href="plugins/welcome/"><img src="plugins/welcome/preview-zh.webp" width="240" alt="欢迎横幅（示例）"></a> |
+| [圣诞装饰](plugins/christmas/) (WYC210) | [圣诞模式](plugins/christmas-mode/) (terryHu7) | [欢迎横幅（示例）](plugins/welcome/) (terryHu7) |
+| :---: | :---: | :---: |
+| <a href="plugins/christmas/"><img src="plugins/christmas/preview.png" width="240" alt="圣诞装饰"></a> | <a href="plugins/christmas-mode/"><img src="plugins/christmas-mode/preview-zh.webp" width="240" alt="圣诞模式"></a> | <a href="plugins/welcome/"><img src="plugins/welcome/preview-zh.webp" width="240" alt="欢迎横幅（示例）"></a> |
 <!-- catalog:end -->
 
 ## 安装插件
