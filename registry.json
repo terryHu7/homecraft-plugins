@@ -2,6 +2,199 @@
   "format": 1,
   "plugins": [
     {
+      "id": "christmas",
+      "version": "0.3.0",
+      "mode": "standard",
+      "minEngine": "0.3.0",
+      "name": {
+        "en": "Christmas Decorations",
+        "zh": "圣诞装饰"
+      },
+      "description": {
+        "en": "Snowy Christmas trees, candy-cane lanterns, snowman families and a safe gift hunt; Santa's nighttime present unlocks reversible hats and clothes.",
+        "zh": "雪天圣诞树、糖果拐杖灯、雪人家庭和安全摆放的礼物寻宝；夜晚主动接受圣诞老人礼物后解锁圣诞帽和服装。"
+      },
+      "author": "WYC210",
+      "license": "MIT",
+      "category": "theme",
+      "entry": "index.js",
+      "server": null,
+      "preview": "plugins/christmas/preview.png",
+      "permissions": [],
+      "config": {
+        "placement": {
+          "type": "string",
+          "default": "auto",
+          "description": "auto finds a safe tree location near spawn; manual uses only supplied anchors"
+        },
+        "detail": {
+          "type": "string",
+          "default": "auto",
+          "description": "auto selects low detail on touch/small screens; low or high overrides it"
+        },
+        "treeCount": {
+          "type": "number",
+          "default": 1,
+          "description": "Automatic trees: 0–3; low detail is limited to one tree"
+        },
+        "treeDecorations": {
+          "type": "boolean",
+          "default": true,
+          "description": "Dress up to 24 recognized forest trees and tagged palms in auto mode"
+        },
+        "portalDecorations": {
+          "type": "boolean",
+          "default": true,
+          "description": "One full-depth rectangular candy frame sized to rectangular or oval portals, preserving the original vortex shape; includes pine, snow, bow, star and double-sided lights; unknown geometry skips safely and compatible palettes restore without changing travel"
+        },
+        "photoFrame": {
+          "type": "boolean",
+          "default": true,
+          "description": "Optional Christmas card frame in the photo studio; requires the host.photo.registerFrame host extension and applies to preview and PNG export"
+        },
+        "photoOutfits": {
+          "type": "boolean",
+          "default": true,
+          "description": "Optional photo-only Santa and snowman outfits with independent clothing and hat toggles; requires host.photo.registerOutfits and host.characters; preserves the original skin and gift progress"
+        },
+        "gifts": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include gift boxes, including those under each tree"
+        },
+        "snowCaps": {
+          "type": "boolean",
+          "default": true,
+          "description": "Decorative snow on plugin trees, independent of snowWeather"
+        },
+        "snowWeather": {
+          "type": "boolean",
+          "default": true,
+          "description": "Default to snowfall while active; restore previous weather on deactivation unless the visitor changed it manually"
+        },
+        "hats": {
+          "type": "boolean",
+          "default": true,
+          "description": "Unlock compatible creature hats only after the player explicitly accepts Santa's present; up to 12 creature hats; requires host.characters"
+        },
+        "outfit": {
+          "type": "boolean",
+          "default": true,
+          "description": "Unlock a reversible red coat, white trim, belt, trousers and boots for the homecraft:humanoid-v1 character adapter after accepting the present; requires host.characters"
+        },
+        "animatedLights": {
+          "type": "boolean",
+          "default": true,
+          "description": "Slow 4.8-second four-phase emissive light wave; steady when reduced motion is preferred; no real-time lights"
+        },
+        "daytimeNpc": {
+          "type": "boolean",
+          "default": true,
+          "description": "Allow a daytime Santa resident near the cocoa stall or an unlocked summoned sleigh; skip when no safe position is available"
+        },
+        "candyCanes": {
+          "type": "object",
+          "default": {
+            "enabled": true,
+            "count": 8
+          },
+          "description": "Candy-cane lanterns on proven outdoor ground, at least 12 m apart; count is a maximum, with fewer in small clearings; mobile cap 4; false disables; no automatic road inference"
+        },
+        "snowmen": {
+          "type": "object",
+          "default": {
+            "enabled": true,
+            "count": 2
+          },
+          "description": "Static snowman families with whole-model clearance; mobile cap 1; false disables"
+        },
+        "huntGifts": {
+          "type": "object",
+          "default": {
+            "enabled": true,
+            "count": 5
+          },
+          "description": "Four or five reachable session-only blessing gifts on desktop and mobile; count clamps to 4-5, with fewer when safe ground is unavailable; false disables; never unlocks Santa outfits"
+        },
+        "cocoaStall": {
+          "type": "object",
+          "default": {
+            "enabled": false,
+            "count": 1
+          },
+          "description": "Optional single outdoor cocoa stall with steam and a page-local greeting; true or { enabled:true } enables it; unsafe placement skips safely"
+        },
+        "wishMailbox": {
+          "type": "object",
+          "default": {
+            "enabled": false,
+            "count": 1
+          },
+          "description": "Optional single outdoor wish mailbox; true or { enabled:true } enables it; wishes stay in page memory and are never submitted"
+        },
+        "snowFootprints": {
+          "type": "boolean",
+          "default": true,
+          "description": "Bounded, fading footprints on verified outdoor snowy ground; false disables"
+        },
+        "nightSky": {
+          "type": "object",
+          "default": {
+            "enabled": false,
+            "aurora": true,
+            "meteors": true
+          },
+          "description": "Optional faint aurora and rare single meteors at night; true or { enabled:true } enables it; respects reduced motion and yields to Santa"
+        },
+        "visit": {
+          "type": "object",
+          "default": {
+            "enabled": true,
+            "delay": 6,
+            "approach": 14,
+            "magicFallback": false
+          },
+          "description": "Night-only collision-aware Santa delivery; delay 0-120 seconds, approach 2-45 seconds is a flight-duration hint, not a gift timer. Actual clear proximity starts delivery immediately; explicit acceptance is required. Magical flight is opt-in only."
+        },
+        "showButton": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show one Christmas corner menu with wardrobe, unlocked sleigh actions and a theme on/off control during the configured season"
+        },
+        "season": {
+          "type": "object",
+          "default": {
+            "enabled": true,
+            "start": "12-01",
+            "end": "12-25",
+            "timeZone": "local"
+          },
+          "description": "Annual inclusive MM-DD dates; local or an IANA time zone; enabled:false previews all year"
+        },
+        "placements": {
+          "type": "object",
+          "default": {
+            "trees": [],
+            "gifts": [],
+            "wreaths": [],
+            "garlands": [],
+            "bows": [],
+            "candles": [],
+            "reindeer": [],
+            "candyCanes": [],
+            "snowmen": [],
+            "huntGifts": [],
+            "cocoaStall": [],
+            "wishMailbox": []
+          },
+          "description": "Optional site-owned anchors for trees, gifts, wall wreaths, garlands, bows, candles, interior reindeer plushies, lanterns, snowmen, treasure gifts, a cocoa stall and a wish mailbox; festival objects validate explicit heights against supported voxel ground and local reachable space"
+        }
+      },
+      "path": "plugins/christmas",
+      "readme": "plugins/christmas/README.md",
+      "agentGuide": "plugins/christmas/AGENTS.md"
+    },
+    {
       "id": "welcome",
       "version": "1.0.0",
       "mode": "standard",

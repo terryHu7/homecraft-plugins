@@ -15,9 +15,9 @@
 ## Catalog
 
 <!-- catalog:start -->
-| [Welcome (Example)](plugins/welcome/) (terryHu7) |
-| :---: |
-| <a href="plugins/welcome/"><img src="plugins/welcome/preview-en.webp" width="240" alt="Welcome (Example)"></a> |
+| [Christmas Decorations](plugins/christmas/) (WYC210) | [Welcome (Example)](plugins/welcome/) (terryHu7) |
+| :---: | :---: |
+| <a href="plugins/christmas/"><img src="plugins/christmas/preview.png" width="240" alt="Christmas Decorations"></a> | <a href="plugins/welcome/"><img src="plugins/welcome/preview-en.webp" width="240" alt="Welcome (Example)"></a> |
 <!-- catalog:end -->
 
 ## Installation

@@ -54,7 +54,16 @@ test('renderCatalogMarkdown builds gallery tables with title (author) and previe
   assert.equal(renderCatalogMarkdown({ format: 1, plugins: [] }, 'zh'), '_暂无收录的插件。_');
   assert.equal(renderCatalogMarkdown({ format: 1, plugins: [] }, 'en'), '_No plugins listed yet._');
 
-  const reg = buildRegistry(REPO_ROOT);
+  const reg = {
+    format: 1,
+    plugins: [{
+      id: 'welcome',
+      name: { en: 'Welcome (Example)', zh: '欢迎横幅（示例）' },
+      author: 'terryHu7',
+      path: 'plugins/welcome',
+      preview: { en: 'plugins/welcome/preview-en.webp', zh: 'plugins/welcome/preview-zh.webp' },
+    }],
+  };
   const zhSingle = renderCatalogMarkdown(reg, 'zh');
   assert.equal(zhSingle, [
     '| [欢迎横幅（示例）](plugins/welcome/) (terryHu7) |',
