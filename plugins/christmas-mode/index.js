@@ -28,12 +28,34 @@ export default {
     let pendingAutoMusic = false;
     let unlockWired = false;
     let savedWeatherMode = host.getWeatherMode() || 'auto';
-    let currentMood = host.getTimeMode() === 'night' ? 'night' : 'day';
-    host.events.on('mood', m => { currentMood = m; });
-
-    // Lift snow-covered open-sky surfaces into crisp powdery winter white
+    let currentMood = host.stage.getMoodName();
     const snowGlow = { value: new THREE.Color(0, 0, 0) };
     const snowGlowTarget = new THREE.Color(0, 0, 0);
+    let originalWeather = null;
+
+    // Keep the snowfall and visibility of the snow preset. Thin the cloud
+    // layer in daylight so the existing sun can reach the house and trees.
+    host.events.on('weather', ({ mode, mood, params }) => {
+      currentMood = mood;
+      originalWeather = null;
+      if (!active || mode !== 'snow') {
+        snowGlowTarget.setRGB(0, 0, 0);
+      } else if (mood === 'morning' || mood === 'day') {
+        originalWeather = params;
+        // The lower morning sun needs a little less cover for similar light.
+        host.stage.setWeather({ ...params, cloud: mood === 'morning' ? 0.70 : 0.74 });
+        // Leave room for reflected sunlight and cooler shadows on the snow.
+        snowGlowTarget.setRGB(0.32, 0.37, 0.44);
+      } else if (mood === 'night') {
+        snowGlowTarget.setRGB(0.16, 0.21, 0.30);
+      } else {
+        snowGlowTarget.setRGB(0.30, 0.32, 0.38);
+      }
+    });
+    host.onDispose(() => {
+      if (originalWeather) host.stage.setWeather(originalWeather);
+    });
+
     const patchedMats = [];
     for (const mat of [
       host.world?.materials?.voxel,
@@ -188,8 +210,7 @@ export default {
         if (host.world?.materials?.uniforms?.uSnow) {
           host.world.materials.uniforms.uSnow.value = 1.0;
         }
-        const isNight = Boolean(host.world?.isNight?.());
-        snowGlow.value.setRGB(...(isNight ? [0.16, 0.21, 0.30] : [0.44, 0.48, 0.54]));
+        snowGlow.value.copy(snowGlowTarget);
         // Christmas mode turns on the unified site sound & BGM by default.
         ensureSiteSoundOn();
         if (fromUser) {
@@ -429,10 +450,6 @@ export default {
         const snowOn = active && host.getWeatherMode() === 'snow';
         const isReduced = reduced.matches;
 
-        if (!snowOn) snowGlowTarget.setRGB(0, 0, 0);
-        else if (isNight) snowGlowTarget.setRGB(0.16, 0.21, 0.30);
-        else if (currentMood === 'dusk' || currentMood === 'dawn') snowGlowTarget.setRGB(0.30, 0.32, 0.38);
-        else snowGlowTarget.setRGB(0.44, 0.48, 0.54);
         snowGlow.value.lerp(snowGlowTarget, Math.min(1, safeDt * 4 + 0.05));
 
         audio.update(safeDt);
