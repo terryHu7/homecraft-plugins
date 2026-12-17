@@ -19,18 +19,18 @@ const AVATAR_PX = 1.8 / 32;
 // 2. Whip arm overhead & forward while snapping elbow straight -> high overhand release
 // 3. Crisp follow-through down and across torso -> smooth recovery into live pose
 const THROW_KEYS = [
-  [0.00,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00],
-  [0.06, -0.25, -0.40, -1.04, -0.68, -0.11, -0.02, -0.40,  0.15],
-  [0.14, -2.62,  0.34, -1.06, -1.04, -0.24, -0.04, -0.88,  0.30],
-  [0.185,-2.80,  0.38, -0.94, -1.00, -0.26, -0.05, -0.92,  0.32],
-  [0.215,-2.32,  0.10, -0.40, -0.42,  0.04,  0.03,  0.10,  0.24],
-  [0.240,-1.78, -0.03, -0.06, -0.06,  0.18,  0.07,  0.46,  0.20],
-  [0.31, -0.82,  0.00,  0.08, -0.10,  0.22,  0.08,  0.54,  0.20],
-  [0.37, -0.52,  0.00,  0.12, -0.14,  0.16,  0.05,  0.40,  0.16],
+  [0.000,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00],
+  [0.085, -0.22, -0.34, -0.96, -0.60, -0.08, -0.01, -0.32,  0.12],
+  [0.195, -2.48,  0.30, -0.98, -0.96, -0.18, -0.03, -0.72,  0.24],
+  [0.255, -2.62,  0.34, -0.88, -0.92, -0.20, -0.04, -0.76,  0.26],
+  [0.305, -2.20,  0.10, -0.38, -0.42,  0.02,  0.02,  0.04,  0.20],
+  [0.355, -1.68, -0.02, -0.05, -0.08,  0.13,  0.05,  0.34,  0.16],
+  [0.455, -0.96,  0.00,  0.06, -0.12,  0.15,  0.05,  0.38,  0.16],
+  [0.535, -0.66,  0.00,  0.09, -0.14,  0.11,  0.03,  0.28,  0.13],
 ];
-const THROW_RELEASE_T = 0.235;
-const THROW_HOLD_END_T = 0.37;
-const THROW_DURATION = 0.56;
+const THROW_RELEASE_T = 0.340;
+const THROW_HOLD_END_T = 0.535;
+const THROW_DURATION = 0.76;
 const smooth01 = u => u * u * (3 - 2 * u);
 
 export default {
@@ -350,12 +350,12 @@ export default {
         const p = sampleThrowKey(Math.min(t, THROW_HOLD_END_T), throwState.pose);
         if (throwState.chainFrom) {
           throwState.chainT += dt;
-          const cu = THREE.MathUtils.clamp(throwState.chainT / 0.065, 0, 1);
+          const cu = THREE.MathUtils.clamp(throwState.chainT / 0.085, 0, 1);
           const cs = smooth01(cu);
           for (let k = 0; k < 8; k++) p[k] = throwState.prev[k] + (p[k] - throwState.prev[k]) * cs;
           if (cu >= 1) throwState.chainFrom = false;
         }
-        const wIn = throwState.chainFrom ? 1 : smooth01(THREE.MathUtils.clamp(t / 0.055, 0, 1));
+        const wIn = throwState.chainFrom ? 1 : smooth01(THREE.MathUtils.clamp(t / 0.075, 0, 1));
         const wOut = t <= THROW_HOLD_END_T ? 1 : 1 - smooth01(THREE.MathUtils.clamp((t - THROW_HOLD_END_T) / (THROW_DURATION - THROW_HOLD_END_T), 0, 1));
         const w = wIn * wOut;
 
@@ -402,9 +402,9 @@ export default {
           }
         } else if (showHeld) {
           readPalmPosition(handPos);
-          const grow = smooth01(THREE.MathUtils.clamp((t - 0.015) / 0.06, 0, 1));
+          const grow = smooth01(THREE.MathUtils.clamp((t - 0.02) / 0.08, 0, 1));
           const yaw = av.root.rotation.y || 0;
-          effects.setHeldSnowball(handPos, 0.21 * grow, t * 4, yaw, 0);
+          effects.setHeldSnowball(handPos, 0.21 * grow, t * 3, yaw, 0);
         } else {
           effects.clearHeldSnowball();
         }
@@ -433,7 +433,7 @@ export default {
 
       if (throwState.active && !throwState.released) {
         // Brief tap debounce early in wind-up updates aim; rapid clicks flush the current ball cleanly.
-        if (throwState.t < 0.09) {
+        if (throwState.t < 0.12) {
           throwState.target.copy(targetPoint);
           return true;
         }
@@ -452,7 +452,7 @@ export default {
 
       throwState.active = true;
       throwState.released = false;
-      throwState.t = throwState.chainFrom ? 0.04 : 0;
+      throwState.t = throwState.chainFrom ? 0.055 : 0;
       throwState.target.copy(targetPoint);
       return true;
     }

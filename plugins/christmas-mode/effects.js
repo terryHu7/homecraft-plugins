@@ -212,6 +212,7 @@ function createAurora({ stage, island }) {
   };
 }
 
+const SNOWBALL_GRAVITY = 12.5;
 const POOL_CAPACITY = 180;
 const C_SNOW = new THREE.Color(0xf6faff);
 const C_FOOT = new THREE.Color(0xc4d8ea);
@@ -342,8 +343,8 @@ export function createChristmasEffects({ stage, meta, audio, options = {} }) {
     const dy = target.y - from.y;
     const dz = target.z - from.z;
     const dist = Math.hypot(dx, dz);
-    const flight = THREE.MathUtils.clamp(dist / 16.5, 0.25, 1.05);
-    const g = 13.5;
+    const flight = THREE.MathUtils.clamp(dist / 13.5, 0.32, 1.20);
+    const g = SNOWBALL_GRAVITY;
     sb.alive = true;
     sb.x = from.x; sb.y = from.y; sb.z = from.z;
     sb.vx = dx / flight;
@@ -356,10 +357,10 @@ export function createChristmasEffects({ stage, meta, audio, options = {} }) {
         from.x + (Math.random() - 0.5) * 0.14,
         from.y + (Math.random() - 0.5) * 0.14,
         from.z + (Math.random() - 0.5) * 0.14,
-        sb.vx * 0.12 + (Math.random() - 0.5) * 0.9,
-        0.5 + Math.random() * 0.8,
-        sb.vz * 0.12 + (Math.random() - 0.5) * 0.9,
-        { life: 0.24 + Math.random() * 0.14, size: 0.048 + Math.random() * 0.02, gravity: 4.2, color: C_SNOW },
+        sb.vx * 0.10 + (Math.random() - 0.5) * 0.75,
+        0.45 + Math.random() * 0.65,
+        sb.vz * 0.10 + (Math.random() - 0.5) * 0.75,
+        { life: 0.26 + Math.random() * 0.14, size: 0.045 + Math.random() * 0.02, gravity: 3.8, color: C_SNOW },
       );
     }
     audio?.playSnowballThrow();
@@ -497,9 +498,9 @@ export function createChristmasEffects({ stage, meta, audio, options = {} }) {
       const sb = snowballs[i];
       if (!sb.alive) continue;
       sb.age += dt;
-      sb.vy -= 13.5 * dt;
+      sb.vy -= SNOWBALL_GRAVITY * dt;
       sb.x += sb.vx * dt; sb.y += sb.vy * dt; sb.z += sb.vz * dt;
-      putBox(sb.x, sb.y, sb.z, 0.21, 0.21, 0.21, C_SNOW, sb.age * 8, sb.age * 6, 0);
+      putBox(sb.x, sb.y, sb.z, 0.21, 0.21, 0.21, C_SNOW, sb.age * 6, sb.age * 4.5, 0);
 
       vPos.set(sb.x, sb.y, sb.z);
       let hit = null;
