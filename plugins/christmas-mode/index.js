@@ -12,6 +12,27 @@ import { createChristmasUI } from './ui.js';
 
 let builtMeta = null;
 
+const AVATAR_PX = 1.8 / 32;
+// Overhand snowball throw keyframes (seconds):
+// [time, armRx, armRy, armRz, elbowRx, bodyRy, bodyRx, armLx, armLz]
+// 1. Lift right arm out-and-up with bent elbow -> cocked high behind right ear
+// 2. Whip arm overhead & forward while snapping elbow straight -> high overhand release
+// 3. Crisp follow-through down and across torso -> smooth recovery into live pose
+const THROW_KEYS = [
+  [0.00,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00],
+  [0.06, -0.25, -0.40, -1.04, -0.68, -0.11, -0.02, -0.40,  0.15],
+  [0.14, -2.62,  0.34, -1.06, -1.04, -0.24, -0.04, -0.88,  0.30],
+  [0.185,-2.80,  0.38, -0.94, -1.00, -0.26, -0.05, -0.92,  0.32],
+  [0.215,-2.32,  0.10, -0.40, -0.42,  0.04,  0.03,  0.10,  0.24],
+  [0.240,-1.78, -0.03, -0.06, -0.06,  0.18,  0.07,  0.46,  0.20],
+  [0.31, -0.82,  0.00,  0.08, -0.10,  0.22,  0.08,  0.54,  0.20],
+  [0.37, -0.52,  0.00,  0.12, -0.14,  0.16,  0.05,  0.40,  0.16],
+];
+const THROW_RELEASE_T = 0.235;
+const THROW_HOLD_END_T = 0.37;
+const THROW_DURATION = 0.56;
+const smooth01 = u => u * u * (3 - 2 * u);
+
 export default {
   build(ctx, options = {}) {
     const result = buildChristmasDecor(ctx, options);
@@ -224,6 +245,7 @@ export default {
         pendingAutoMusic = false;
         clearUnlockListeners();
         audio.setPlaying(false);
+        resetThrowAnim();
         effects.clearPool();
         snowGlow.value.setRGB(0, 0, 0);
         if (host.getWeatherMode() === 'snow') {
@@ -239,25 +261,199 @@ export default {
       return setActive(!active, { fromUser: true });
     }
 
-    // Pre-allocated vectors/raycaster for zero-GC snowball throws
+    // Pre-allocated vectors/raycaster & zero-GC overhand throw state
     const hitVec = new THREE.Vector3();
     const handPos = new THREE.Vector3();
     const aimVec = new THREE.Vector3();
     const centerVec = new THREE.Vector3();
+    const palmLocal = new THREE.Vector3(0, -6.5 * AVATAR_PX, 1.4 * AVATAR_PX);
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const rightRaycaster = new THREE.Raycaster();
     const rightNdc = new THREE.Vector2();
 
+    const throwState = {
+      active: false,
+      released: false,
+      t: 0,
+      target: new THREE.Vector3(),
+      chainFrom: false,
+      chainT: 0,
+      // Pre-allocated sampled/previous pose slots (0 GC)
+      pose: [0, 0, 0, 0, 0, 0, 0, 0],
+      prev: [0, 0, 0, 0, 0, 0, 0, 0],
+      last: [0, 0, 0, 0, 0, 0, 0, 0],
+    };
+
+    function getElbowR() {
+      const av = host.avatar;
+      return av?.hand?.parent && av.hand.parent !== av.armR ? av.hand.parent : null;
+    }
+
+    function readPalmPosition(out) {
+      const av = host.avatar;
+      const elbowR = getElbowR();
+      if (av?.root && elbowR) {
+        av.root.updateMatrixWorld(true);
+        return out.copy(palmLocal).applyMatrix4(elbowR.matrixWorld);
+      }
+      if (av?.root && av?.hand) {
+        av.root.updateMatrixWorld(true);
+        return av.hand.getWorldPosition(out);
+      }
+      const yaw = Number.isFinite(host.player.heading) ? host.player.heading : (av?.root?.rotation?.y || 0);
+      return out.set(
+        host.player.pos.x + Math.sin(yaw) * 0.42 - Math.cos(yaw) * 0.24,
+        (host.player.y || 0) + 1.48,
+        host.player.pos.z + Math.cos(yaw) * 0.42 + Math.sin(yaw) * 0.24,
+      );
+    }
+
+    function sampleThrowKey(t, out) {
+      for (let i = 0; i < THROW_KEYS.length - 1; i++) {
+        const a = THROW_KEYS[i];
+        const b = THROW_KEYS[i + 1];
+        if (t <= b[0] || i === THROW_KEYS.length - 2) {
+          const u = THREE.MathUtils.clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
+          const s = smooth01(u);
+          for (let k = 0; k < 8; k++) out[k] = a[k + 1] + (b[k + 1] - a[k + 1]) * s;
+          return out;
+        }
+      }
+      return out;
+    }
+
+    function resetThrowAnim() {
+      throwState.active = false;
+      throwState.released = false;
+      throwState.t = 0;
+      throwState.chainFrom = false;
+      effects.clearHeldSnowball();
+    }
+
+    function updateThrowAnim(dt, isReduced) {
+      if (!throwState.active) return;
+      if (!active || !snowballEnabled) {
+        resetThrowAnim();
+        return;
+      }
+
+      throwState.t += dt;
+      const t = throwState.t;
+      const av = host.avatar;
+      const elbowR = getElbowR();
+      const poseBlocked = isReduced
+        || !av?.armR
+        || document.body.classList.contains('photo-mode')
+        || document.body.classList.contains('phone-on');
+
+      if (!poseBlocked) {
+        const p = sampleThrowKey(Math.min(t, THROW_HOLD_END_T), throwState.pose);
+        if (throwState.chainFrom) {
+          throwState.chainT += dt;
+          const cu = THREE.MathUtils.clamp(throwState.chainT / 0.065, 0, 1);
+          const cs = smooth01(cu);
+          for (let k = 0; k < 8; k++) p[k] = throwState.prev[k] + (p[k] - throwState.prev[k]) * cs;
+          if (cu >= 1) throwState.chainFrom = false;
+        }
+        const wIn = throwState.chainFrom ? 1 : smooth01(THREE.MathUtils.clamp(t / 0.055, 0, 1));
+        const wOut = t <= THROW_HOLD_END_T ? 1 : 1 - smooth01(THREE.MathUtils.clamp((t - THROW_HOLD_END_T) / (THROW_DURATION - THROW_HOLD_END_T), 0, 1));
+        const w = wIn * wOut;
+
+        av.armR.rotation.x += (p[0] - av.armR.rotation.x) * w;
+        av.armR.rotation.y += (p[1] - av.armR.rotation.y) * w;
+        av.armR.rotation.z += (p[2] - av.armR.rotation.z) * w;
+        if (elbowR) elbowR.rotation.x += (p[3] - elbowR.rotation.x) * w;
+
+        if (!host.player?.swimming) {
+          if (av.body) {
+            av.body.rotation.y += p[4] * w;
+            av.body.rotation.x += p[5] * w;
+          }
+          if (av.head) {
+            av.head.rotation.y -= p[4] * 0.88 * w;
+            av.head.rotation.x -= p[5] * 0.55 * w;
+          }
+          if (av.armL) {
+            av.armL.rotation.x += (p[6] - av.armL.rotation.x) * w;
+            av.armL.rotation.z += (p[7] - av.armL.rotation.z) * w;
+          }
+        }
+
+        throwState.last[0] = av.armR.rotation.x;
+        throwState.last[1] = av.armR.rotation.y;
+        throwState.last[2] = av.armR.rotation.z;
+        throwState.last[3] = elbowR ? elbowR.rotation.x : 0;
+        throwState.last[4] = p[4] * w;
+        throwState.last[5] = p[5] * w;
+        throwState.last[6] = av.armL ? av.armL.rotation.x : 0;
+        throwState.last[7] = av.armL ? av.armL.rotation.z : 0;
+      }
+
+      if (!throwState.released) {
+        const showHeld = !poseBlocked && av?.root?.visible && !host.rig?.firstPerson;
+        if (t >= THROW_RELEASE_T || poseBlocked) {
+          throwState.released = true;
+          effects.clearHeldSnowball();
+          readPalmPosition(handPos);
+          effects.throwSnowball(handPos, throwState.target);
+          if (poseBlocked) {
+            throwState.active = false;
+            return;
+          }
+        } else if (showHeld) {
+          readPalmPosition(handPos);
+          const grow = smooth01(THREE.MathUtils.clamp((t - 0.015) / 0.06, 0, 1));
+          const yaw = av.root.rotation.y || 0;
+          effects.setHeldSnowball(handPos, 0.21 * grow, t * 4, yaw, 0);
+        } else {
+          effects.clearHeldSnowball();
+        }
+      }
+
+      if (t >= THROW_DURATION) {
+        throwState.active = false;
+        throwState.released = false;
+        effects.clearHeldSnowball();
+      }
+    }
+
     function throwAt(targetPoint) {
       if (!active || !snowballEnabled) return false;
-      if (host.avatar?.hand) {
-        host.avatar.root.updateMatrixWorld(true);
-        host.avatar.hand.getWorldPosition(handPos);
-      } else {
-        handPos.set(host.player.pos.x, (host.player.y || 0) + 1.35, host.player.pos.z);
+      const isReduced = reduced.matches;
+      const poseBlocked = isReduced
+        || !host.avatar?.armR
+        || document.body.classList.contains('photo-mode')
+        || document.body.classList.contains('phone-on');
+
+      if (poseBlocked) {
+        readPalmPosition(handPos);
+        effects.throwSnowball(handPos, targetPoint);
+        return true;
       }
-      host.avatar?.reach?.('R');
-      effects.throwSnowball(handPos, targetPoint);
+
+      if (throwState.active && !throwState.released) {
+        // Brief tap debounce early in wind-up updates aim; rapid clicks flush the current ball cleanly.
+        if (throwState.t < 0.09) {
+          throwState.target.copy(targetPoint);
+          return true;
+        }
+        effects.clearHeldSnowball();
+        readPalmPosition(handPos);
+        effects.throwSnowball(handPos, throwState.target);
+      }
+
+      if (throwState.active) {
+        for (let k = 0; k < 8; k++) throwState.prev[k] = throwState.last[k];
+        throwState.chainFrom = true;
+        throwState.chainT = 0;
+      } else {
+        throwState.chainFrom = false;
+      }
+
+      throwState.active = true;
+      throwState.released = false;
+      throwState.t = throwState.chainFrom ? 0.04 : 0;
+      throwState.target.copy(targetPoint);
       return true;
     }
 
@@ -458,6 +654,7 @@ export default {
           lastTrackIndex = audio.trackIndex;
           ui.syncUI();
         }
+        updateThrowAnim(safeDt, isReduced);
         wardrobe.update(safeDt, elapsedTotal, { active, reducedMotion: isReduced, isNight, snowOn });
         effects.update(safeDt, elapsedTotal, {
           active,
@@ -476,6 +673,7 @@ export default {
         if (!on) syncGroupVisibility();
       },
       dispose() {
+        resetThrowAnim();
         audio.dispose();
         wardrobe.dispose();
         effects.dispose();
