@@ -212,6 +212,7 @@ function createAurora({ stage, island }) {
   };
 }
 
+const SNOWBALL_GRAVITY = 12.5;
 const POOL_CAPACITY = 180;
 const C_SNOW = new THREE.Color(0xf6faff);
 const C_FOOT = new THREE.Color(0xc4d8ea);
@@ -277,6 +278,7 @@ export function createChristmasEffects({ stage, meta, audio, options = {} }) {
     alive: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0,
   }));
   let sbHead = 0;
+  const heldSnowball = { visible: false, x: 0, y: 0, z: 0, size: 0, rx: 0, ry: 0, rz: 0 };
 
   const bonusTargets = [];
   const attachedStars = [];
@@ -315,6 +317,25 @@ export function createChristmasEffects({ stage, meta, audio, options = {} }) {
     }
   }
 
+  function setHeldSnowball(pos, size = 0.21, rx = 0, ry = 0, rz = 0) {
+    if (!pos || size <= 0.005) {
+      heldSnowball.visible = false;
+      return;
+    }
+    heldSnowball.visible = true;
+    heldSnowball.x = pos.x;
+    heldSnowball.y = pos.y;
+    heldSnowball.z = pos.z;
+    heldSnowball.size = size;
+    heldSnowball.rx = rx;
+    heldSnowball.ry = ry;
+    heldSnowball.rz = rz;
+  }
+
+  function clearHeldSnowball() {
+    heldSnowball.visible = false;
+  }
+
   function throwSnowball(from, target) {
     const sb = snowballs[sbHead];
     sbHead = (sbHead + 1) % MAX_SNOWBALLS;
@@ -322,14 +343,26 @@ export function createChristmasEffects({ stage, meta, audio, options = {} }) {
     const dy = target.y - from.y;
     const dz = target.z - from.z;
     const dist = Math.hypot(dx, dz);
-    const flight = THREE.MathUtils.clamp(dist / 15.5, 0.28, 1.15);
-    const g = 13.5;
+    const flight = THREE.MathUtils.clamp(dist / 13.5, 0.32, 1.20);
+    const g = SNOWBALL_GRAVITY;
     sb.alive = true;
     sb.x = from.x; sb.y = from.y; sb.z = from.z;
     sb.vx = dx / flight;
     sb.vy = (dy + 0.5 * g * flight * flight) / flight;
     sb.vz = dz / flight;
     sb.age = 0;
+    // Crisp micro snow specks off the hand on release (0 extra draw calls)
+    for (let i = 0; i < 3; i++) {
+      spawnParticle(
+        from.x + (Math.random() - 0.5) * 0.14,
+        from.y + (Math.random() - 0.5) * 0.14,
+        from.z + (Math.random() - 0.5) * 0.14,
+        sb.vx * 0.10 + (Math.random() - 0.5) * 0.75,
+        0.45 + Math.random() * 0.65,
+        sb.vz * 0.10 + (Math.random() - 0.5) * 0.75,
+        { life: 0.26 + Math.random() * 0.14, size: 0.045 + Math.random() * 0.02, gravity: 3.8, color: C_SNOW },
+      );
+    }
     audio?.playSnowballThrow();
   }
 
@@ -351,6 +384,7 @@ export function createChristmasEffects({ stage, meta, audio, options = {} }) {
     for (const fp of footprints) fp.alive = false;
     for (const b of breaths) b.alive = false;
     for (const sb of snowballs) sb.alive = false;
+    heldSnowball.visible = false;
     lastFootX = NaN;
     poolMesh.count = 0;
     poolMesh.visible = false;
@@ -450,14 +484,23 @@ export function createChristmasEffects({ stage, meta, audio, options = {} }) {
       if (s > 0.01) putBox(b.x, b.y, b.z, s, s * 0.85, s, C_BREATH, u * 1.5, u * 2, 0);
     }
 
+    // Held snowball in raised throwing hand during wind-up (0 extra draw calls)
+    if (heldSnowball.visible && heldSnowball.size > 0.005) {
+      putBox(
+        heldSnowball.x, heldSnowball.y, heldSnowball.z,
+        heldSnowball.size, heldSnowball.size, heldSnowball.size,
+        C_SNOW, heldSnowball.rx, heldSnowball.ry, heldSnowball.rz,
+      );
+    }
+
     // Flying snowballs + target collisions
     for (let i = 0; i < MAX_SNOWBALLS; i++) {
       const sb = snowballs[i];
       if (!sb.alive) continue;
       sb.age += dt;
-      sb.vy -= 13.5 * dt;
+      sb.vy -= SNOWBALL_GRAVITY * dt;
       sb.x += sb.vx * dt; sb.y += sb.vy * dt; sb.z += sb.vz * dt;
-      putBox(sb.x, sb.y, sb.z, 0.21, 0.21, 0.21, C_SNOW, sb.age * 8, sb.age * 6, 0);
+      putBox(sb.x, sb.y, sb.z, 0.21, 0.21, 0.21, C_SNOW, sb.age * 6, sb.age * 4.5, 0);
 
       vPos.set(sb.x, sb.y, sb.z);
       let hit = null;
@@ -548,6 +591,8 @@ export function createChristmasEffects({ stage, meta, audio, options = {} }) {
     dispose,
     burst,
     throwSnowball,
+    setHeldSnowball,
+    clearHeldSnowball,
     clearPool,
     addBonusTarget(target) { bonusTargets.push(target); },
     addAttachedStar(object, x, y, z, size = 0.22) { attachedStars.push({ object, x, y, z, size }); },
