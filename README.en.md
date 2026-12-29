@@ -15,9 +15,11 @@
 ## Catalog
 
 <!-- catalog:start -->
-| [Christmas Decorations](plugins/christmas/) (WYC210) | [Christmas Mode](plugins/christmas-mode/) (terryHu7) | [Welcome (Example)](plugins/welcome/) (terryHu7) |
+| [Christmas Decorations](plugins/christmas/) (WYC210) | [Christmas Mode](plugins/christmas-mode/) (terryHu7) | [New Year 2027](plugins/new-year-2027/) (terryHu7) |
 | :---: | :---: | :---: |
-| <a href="plugins/christmas/"><img src="plugins/christmas/preview.png" width="240" alt="Christmas Decorations"></a> | <a href="plugins/christmas-mode/"><img src="plugins/christmas-mode/preview-en.webp" width="240" alt="Christmas Mode"></a> | <a href="plugins/welcome/"><img src="plugins/welcome/preview-en.webp" width="240" alt="Welcome (Example)"></a> |
+| <a href="plugins/christmas/"><img src="plugins/christmas/preview.png" width="240" alt="Christmas Decorations"></a> | <a href="plugins/christmas-mode/"><img src="plugins/christmas-mode/preview-en.webp" width="240" alt="Christmas Mode"></a> | <a href="plugins/new-year-2027/"><img src="plugins/new-year-2027/preview-en.webp" width="240" alt="New Year 2027"></a> |
+| **[Welcome (Example)](plugins/welcome/) (terryHu7)** | | |
+| <a href="plugins/welcome/"><img src="plugins/welcome/preview-en.webp" width="240" alt="Welcome (Example)"></a> | | |
 <!-- catalog:end -->
 
 ## Installation
