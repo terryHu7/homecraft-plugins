@@ -280,6 +280,78 @@
       "agentGuide": "plugins/christmas-mode/AGENTS.md"
     },
     {
+      "id": "new-year-2027",
+      "version": "1.0.0",
+      "mode": "standard",
+      "minEngine": "0.3.0",
+      "name": {
+        "en": "New Year 2027",
+        "zh": "跨年 2027"
+      },
+      "description": {
+        "en": "New Year 2027 fireworks show and winter decorations: single-draw-call sky fireworks (7 burst shapes, tap-to-launch, mobile scaling), procedural Web Audio reports, live countdown mode, glowing 2027 voxel marquee sign, frosted winter pine, auto roofline string lights, and optional champagne flutes.",
+        "zh": "跨年 2027 烟花秀与冬日装饰：单 draw call 烟花渲染（7 种烟花形态、点击天空发射、移动端自适应）、纯 Web Audio 合成音效、实时倒计时观赏模式、发光 2027 体素灯牌、挂霜冬松、自动屋檐串灯以及可选香槟杯。"
+      },
+      "author": "terryHu7",
+      "license": "MIT",
+      "category": "theme",
+      "entry": "index.js",
+      "server": null,
+      "preview": {
+        "en": "plugins/new-year-2027/preview-en.webp",
+        "zh": "plugins/new-year-2027/preview-zh.webp"
+      },
+      "permissions": [],
+      "config": {
+        "year": {
+          "type": "string",
+          "default": "2027",
+          "description": "Four-character numeric label for the corner badge, countdown greeting, and voxel marquee sign (digits 0-9)"
+        },
+        "target": {
+          "type": "string",
+          "description": "Optional ISO 8601 countdown target (e.g. '2027-01-01T00:00:00+08:00'). Defaults to Jan 1 midnight of `year` in the visitor's local timezone"
+        },
+        "startInShow": {
+          "type": "boolean",
+          "default": false,
+          "description": "Open directly in the full-screen fireworks view on load"
+        },
+        "autoNightShow": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play ambient fireworks automatically whenever the world is at night (honors prefers-reduced-motion)"
+        },
+        "view": {
+          "type": "object",
+          "description": "Optional fireworks camera framing { pos: [x,y,z], portrait: [x,y,z], look: [x,y,z] }"
+        },
+        "fireworks": {
+          "type": "object",
+          "description": "Optional tap-to-launch field bounds { z, width, minY, maxY, portraitMaxY }"
+        },
+        "sign": {
+          "type": "object",
+          "description": "Optional voxel marquee sign { x, z, y?, yaw?, text?, scale? }; auto-placed when omitted, or false to disable"
+        },
+        "pine": {
+          "type": "object",
+          "description": "Optional frosted winter pine { x, z, y?, scale? }; auto-placed when omitted, or false to disable"
+        },
+        "eaves": {
+          "type": "object",
+          "description": "Optional catenary eave string lights { x0, x1, y, z, bays?, sag? }; auto-derived from HOUSE when omitted, or false to disable"
+        },
+        "toasts": {
+          "type": "array",
+          "description": "Optional champagne flutes placed on outdoor tables [{ x, y, z, fill? }]"
+        }
+      },
+      "path": "plugins/new-year-2027",
+      "readme": "plugins/new-year-2027/README.md",
+      "agentGuide": "plugins/new-year-2027/AGENTS.md"
+    },
+    {
       "id": "welcome",
       "version": "1.0.0",
       "mode": "standard",
